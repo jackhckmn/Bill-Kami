@@ -42,23 +42,36 @@ jobs:
           mkdir project
           unzip -q BillTrackerAndroid_MVP_Source.zip -d project
 
-      - name: Locate Android project
+      - name: Fix Java and Kotlin JVM targets
         run: |
-          find project -name settings.gradle.kts -type f
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("project/app/build.gradle.kts")
+          content = path.read_text()
+
+          old = '    buildFeatures { compose = true }'
+          new = '''    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          buildFeatures { compose = true }'''
+
+          if old not in content:
+              raise SystemExit("Could not find buildFeatures setting")
+
+          path.write_text(content.replace(old, new, 1))
+          print("Java and Kotlin JVM targets aligned to 17")
+          PY
 
       - name: Build APK
         run: |
-          PROJECT_DIR=$(dirname "$(find project -name settings.gradle.kts -type f | head -n 1)")
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Android project folder not found"
-            exit 1
-          fi
-          cd "$PROJECT_DIR"
+          cd project
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Bill-Kami-APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
