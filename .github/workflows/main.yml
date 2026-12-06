@@ -22,8 +22,9 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
+          packages: 'platform-tools'
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
@@ -43,7 +44,7 @@ jobs:
 
       - name: Locate Android project
         run: |
-          find project -name build.gradle.kts -o -name settings.gradle.kts
+          find project -name settings.gradle.kts -type f
 
       - name: Build APK
         run: |
